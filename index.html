@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>ميزان — MIZAN</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-grad: #f2f2f7;
+      --glass-bg: rgba(255, 255, 255, 0.56);
+      --glass-bg-strong: rgba(255, 255, 255, 0.75);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-shadow: 0 12px 36px -8px rgba(15, 23, 42, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --input-bg: rgba(255, 255, 255, 0.68);
+      --input-border: rgba(148, 163, 184, 0.38);
+    }
+    html.dark {
+      --bg-grad: #0b1120;
+      --glass-bg: rgba(24, 32, 48, 0.56);
+      --glass-bg-strong: rgba(30, 41, 59, 0.8);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.18);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --input-bg: rgba(15, 23, 42, 0.55);
+      --input-border: rgba(255, 255, 255, 0.16);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Arabic", "Helvetica Neue", system-ui, sans-serif;
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--text-main);
+      line-height: 1.5;
+      transition: background 0.35s ease, color 0.25s ease;
+    }
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+    .liquid-glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(28px) saturate(200%);
+      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+    .liquid-pill {
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+    .glass-input {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text-main);
+      backdrop-filter: blur(10px);
+    }
+    .glass-muted {
+      color: var(--text-muted);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Blue iOS Liquid Glass Hero */
+    .hero-safe {
+      background: linear-gradient(135deg, rgba(10, 132, 255, 0.86), rgba(37, 99, 235, 0.90));
+      backdrop-filter: blur(26px) saturate(195%);
+      -webkit-backdrop-filter: blur(26px) saturate(195%);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      box-shadow: 0 22px 48px -12px rgba(10, 132, 255, 0.42), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+    }
+    .hero-warn {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.86), rgba(234, 88, 12, 0.90));
+      backdrop-filter: blur(26px) saturate(195%);
+      -webkit-backdrop-filter: blur(26px) saturate(195%);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      box-shadow: 0 22px 48px -12px rgba(245, 158, 11, 0.38), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+    }
+    .hero-danger {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.88), rgba(185, 28, 28, 0.92));
+      backdrop-filter: blur(26px) saturate(195%);
+      -webkit-backdrop-filter: blur(26px) saturate(195%);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      box-shadow: 0 22px 48px -12px rgba(225, 29, 72, 0.38), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+    }
+    .tab-icon-active {
+      filter: none;
+      transform: scale(1.08);
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    .tab-icon-inactive {
+      filter: grayscale(100%) contrast(0.8) opacity(0.6);
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    html.dark .tab-icon-inactive {
+      filter: grayscale(100%) brightness(1.75) opacity(0.72);
+    }
+    .ios-settings-bg {
+      background-color: rgba(242, 242, 247, 0.68);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      color: #000000;
+    }
+    html.dark .ios-settings-bg {
+      background-color: rgba(11, 17, 32, 0.68);
+      color: #FFFFFF;
+    }
+    .ios-card {
+      background-color: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    html.dark .ios-card {
+      background-color: rgba(28, 28, 30, 0.62);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .ios-tab-glass {
+      background: rgba(255, 255, 255, 0.38);
+      backdrop-filter: blur(28px) saturate(200%);
+      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 10px 32px -8px rgba(15, 23, 42, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+    }
+    html.dark .ios-tab-glass {
+      background: rgba(28, 28, 30, 0.44);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    }
+    .ios-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      min-height: 46px;
+      gap: 12px;
+      transition: background-color 0.15s ease;
+    }
+    .ios-row-sep {
+      border-bottom: 0.5px solid rgba(60, 60, 67, 0.16);
+    }
+    html.dark .ios-row-sep {
+      border-bottom: 0.5px solid rgba(84, 84, 88, 0.45);
+    }
+    .ios-icon-box {
+      width: 29px;
+      height: 29px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .ios-section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6D6D72;
+      padding: 0 16px 6px 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    html[lang="ar"] .ios-section-title {
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    html.dark .ios-section-title {
+      color: #8E8E93;
+    }
+    .ios-select, .ios-input {
+      background: transparent;
+      color: #6D6D72;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+    html.dark .ios-select, html.dark .ios-input {
+      color: #98989F;
+    }
+    .ios-segment {
+      background: rgba(118, 118, 128, 0.14);
+      border-radius: 9px;
+      padding: 2px;
+      display: inline-flex;
+      gap: 2px;
+    }
+    .ios-seg-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      color: inherit;
+    }
+    .ios-seg-active {
+      background: #007AFF;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 122, 255, 0.32);
+    }
+    html.dark .ios-seg-active {
+      background: #0A84FF;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(10, 132, 255, 0.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-36">
+<main class="max-w-4xl mx-auto px-4 pt-3.5 space-y-3.5 sm:space-y-4">
+    <!-- Hero Blue Liquid Glass Card (Clean & Pro) -->
+    <section id="heroCard" class="rounded-[2rem] p-5 sm:p-6 text-white transition-all duration-300 hero-safe">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p id="userGreeting" class="text-white text-base font-extrabold leading-tight mb-0.5">أهلاً، مؤيد</p>
+          <p data-i18n="safeToSpend" class="text-white/85 text-xs font-semibold">المتاح للصرف</p>
+        </div>
+        <span id="statusBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold liquid-pill">
+          ● آمن
+        </span>
+      </div>
+
+      <div class="flex items-baseline gap-2 mt-2">
+        <span id="remainingDisplay" class="text-4xl sm:text-5xl font-extrabold tabular-nums tracking-tight">2,000</span>
+        <span class="currencyLabel text-lg font-semibold opacity-90">ج.م</span>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-4">
+        <div class="w-full h-2.5 bg-black/20 rounded-full overflow-hidden p-0.5">
+          <div id="budgetProgress" class="h-full bg-white rounded-full transition-all duration-300 shadow-sm" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Formula Mini Summary -->
+      <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-white/25 text-center text-xs">
+        <div>
+          <p data-i18n="incomeLbl" class="text-white/80">الدخل</p>
+          <p class="font-bold text-sm tabular-nums mt-0.5"><span id="incomeMini">3,000</span> <span class="currencyLabel">ج.م</span></p>
+        </div>
+        <div>
+          <p data-i18n="fixedLbl" class="text-white/80">ثابت</p>
+          <p class="font-bold text-sm tabular-nums mt-0.5"><span id="fixedMini">500</span> <span class="currencyLabel">ج.م</span></p>
+        </div>
+        <div>
+          <p data-i18n="savingsLbl" class="text-white/80">الادخار</p>
+          <p class="font-bold text-sm tabular-nums mt-0.5"><span id="savingsMini">500</span> <span class="currencyLabel">ج.م</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Smart Assistant & Smart Paste (Clean, Minimal) -->
+    <section class="liquid-glass rounded-[2rem] p-5">
+      <h2 class="text-base font-bold mb-3 flex items-center gap-2">
+        <span>🤖</span>
+        <span data-i18n="assistantTitle">المساعد الذكي واللصق</span>
+      </h2>
+      <form id="assistantForm" class="flex flex-col sm:flex-row gap-2">
+        <input id="assistantInput" type="text" placeholder="اكتب مصروفك أو الصق رسالة المحفظة..."
+          class="glass-input w-full px-4 py-2.5 rounded-2xl focus:ring-2 focus:ring-sky-400 outline-none text-sm" />
+        <button type="submit" class="px-5 py-2.5 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#3395FF] active:scale-95 text-white font-bold text-sm transition shrink-0 shadow-md">
+          <span data-i18n="runBtn">تنفيذ ✨</span>
+        </button>
+      </form>
+      <div class="mt-3 pt-2.5 border-t border-slate-400/15 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <span data-i18n="assistantHint">جرّب:</span>
+        <button type="button" data-assist-ex="قهوة 25" data-assist-ex-en="coffee 25" class="assist-ex-btn px-3 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-white/15 text-slate-800 dark:text-slate-100 font-semibold hover:border-[#007AFF]/50 transition">قهوة 25</button>
+        <button type="button" data-assist-ex="كم متاح لي؟" data-assist-ex-en="how much left?" class="assist-ex-btn px-3 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-white/15 text-slate-800 dark:text-slate-100 font-semibold hover:border-[#007AFF]/50 transition">كم متاح لي؟</button>
+        <button type="button" data-assist-ex="تم خصم 120 من البطاقة" data-assist-ex-en="paid 120 by card" class="assist-ex-btn px-3 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-300/60 dark:border-white/15 text-slate-800 dark:text-slate-100 font-semibold hover:border-[#007AFF]/50 transition">لصق رسالة خصم</button>
+      </div>
+      <div id="assistantReply" class="hidden mt-3 px-4 py-2.5 rounded-2xl liquid-glass-strong text-xs font-semibold leading-relaxed"></div>
+    </section>
+
+    <!-- Quick Add + iOS Liquid Chart Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+      <!-- Quick Add Expense Form -->
+      <section id="quickAddSection" class="md:col-span-7 liquid-glass rounded-[2rem] p-5">
+        <h2 class="text-base font-bold mb-3 flex items-center gap-2">
+          <span>⚡</span>
+          <span data-i18n="quickAddTitle">تسجيل مصروف سريع</span>
+        </h2>
+
+        <form id="expenseForm" class="space-y-4">
+          <div>
+            <label for="amountInput" class="block text-xs font-semibold glass-muted mb-1.5">
+              <span data-i18n="amountLbl">المبلغ</span> (<span class="currencyLabel">ج.م</span>)
+            </label>
+            <div class="flex gap-2">
+              <input id="amountInput" type="number" min="1" step="any" required placeholder="50"
+                class="glass-input w-full px-4 py-2.5 rounded-2xl focus:ring-2 focus:ring-sky-400 outline-none text-lg font-bold tabular-nums" />
+              <button type="submit" class="px-5 py-2.5 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#3395FF] active:scale-95 text-white font-bold text-sm transition shrink-0 shadow-md">
+                <span data-i18n="addBtn">+ إضافة</span>
+              </button>
+            </div>
+            <!-- Quick Tap Amounts -->
+            <div class="flex flex-wrap gap-2 mt-2">
+              <button type="button" data-quick="20" class="quick-amt px-3 py-1 rounded-full liquid-glass text-xs font-bold hover:scale-105 transition">+20</button>
+              <button type="button" data-quick="50" class="quick-amt px-3 py-1 rounded-full liquid-glass text-xs font-bold hover:scale-105 transition">+50</button>
+              <button type="button" data-quick="100" class="quick-amt px-3 py-1 rounded-full liquid-glass text-xs font-bold hover:scale-105 transition">+100</button>
+              <button type="button" data-quick="200" class="quick-amt px-3 py-1 rounded-full liquid-glass text-xs font-bold hover:scale-105 transition">+200</button>
+            </div>
+          </div>
+
+          <!-- Category Selector -->
+          <div>
+            <span data-i18n="categoryLbl" class="block text-xs font-semibold glass-muted mb-1.5">الفئة</span>
+            <div id="categoryGrid" class="grid grid-cols-3 gap-2">
+              <button type="button" data-cat="food" class="cat-btn px-2.5 py-2 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1 transition">
+                <span>🍔</span><span data-cat-label="food">أكل وشرب</span>
+              </button>
+              <button type="button" data-cat="transport" class="cat-btn px-2.5 py-2 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1 transition">
+                <span>🚌</span><span data-cat-label="transport">مواصلات</span>
+              </button>
+              <button type="button" data-cat="fun" class="cat-btn px-2.5 py-2 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1 transition">
+                <span>🎮</span><span data-cat-label="fun">ترفيه</span>
+              </button>
+              <button type="button" data-cat="study" class="cat-btn px-2.5 py-2 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1 transition">
+                <span>📚</span><span data-cat-label="study">دراسة</span>
+              </button>
+              <button type="button" data-cat="shopping" class="cat-btn px-2.5 py-2 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1 transition">
+                <span>👕</span><span data-cat-label="shopping">مشتريات</span>
+              </button>
+              <button type="button" data-cat="other" class="cat-btn px-2.5 py-2 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1 transition">
+                <span>📦</span><span data-cat-label="other">أخرى</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="noteInput" data-i18n="noteLbl" class="block text-xs font-semibold glass-muted mb-1">ملاحظة (اختياري)</label>
+            <input id="noteInput" type="text" maxlength="50" placeholder="مثال: سندويتش أو كارت شحن"
+              class="glass-input w-full px-3.5 py-2 rounded-2xl outline-none text-sm" />
+          </div>
+        </form>
+      </section>
+
+      <!-- iOS Liquid Glass Ring Chart -->
+      <section class="md:col-span-5 liquid-glass rounded-[2rem] p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <span>📊</span>
+            <span data-i18n="chartTitle">تحليل المصاريف</span>
+          </h2>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full liquid-glass tabular-nums">
+            <span id="spentDisplay">0</span> <span class="currencyLabel">ج.م</span>
+          </span>
+        </div>
+        <div id="chartWrapper" class="relative h-56 flex-1 flex items-center justify-center">
+          <canvas id="categoryChart"></canvas>
+          <p id="emptyChartMsg" data-i18n="emptyChart" class="text-xs glass-muted text-center absolute inset-0 flex items-center justify-center pointer-events-none">
+            سجّل أول مصروف ليظهر المخطط
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Smart Savings Goal -->
+    <section class="liquid-glass rounded-[2rem] p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <span>🎯</span>
+            <span data-i18n="goalSectionTitle">الحصالة الذكية</span>
+          </h2>
+        </div>
+        <button id="editGoalBtn" type="button" class="px-3 py-1.5 rounded-full liquid-glass text-xs font-bold hover:scale-105 transition">
+          ✏️ <span data-i18n="editGoalBtn">تغيير الهدف</span>
+        </button>
+      </div>
+
+      <div class="rounded-2xl p-4 liquid-glass-strong">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span id="goalNameDisplay" class="text-sm font-extrabold">🎧 سماعة جديدة</span>
+          <span class="text-xs font-bold tabular-nums">
+            <span id="goalSavedDisplay">0</span> / <span id="goalTargetDisplay">1,000</span> <span class="currencyLabel">ج.م</span>
+          </span>
+        </div>
+        <div class="w-full h-3 bg-slate-400/25 rounded-full overflow-hidden">
+          <div id="goalProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+          <span id="goalPercentDisplay" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">0%</span>
+          <div class="flex gap-1.5">
+            <button type="button" data-save="50" class="goal-add-btn px-3 py-1 rounded-full liquid-glass text-xs font-bold hover:scale-105 transition">+50</button>
+            <button type="button" data-save="100" class="goal-add-btn px-3 py-1 rounded-full liquid-glass text-xs font-bold hover:scale-105 transition">+100</button>
+            <button type="button" data-save="200" class="goal-add-btn px-3 py-1 rounded-full liquid-glass text-xs font-bold hover:scale-105 transition">+200</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Monthly Calendar Breakdown -->
+    <section id="calendarSection" class="liquid-glass rounded-[2rem] p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <span>📅</span>
+            <span data-i18n="calendarTitle">التقويم الشهري</span>
+          </h2>
+          <p id="calendarMonthLabel" class="text-xs glass-muted mt-0.5"></p>
+        </div>
+        <button id="clearDayFilterBtn" type="button" class="hidden px-3 py-1 rounded-full liquid-glass text-xs font-bold text-sky-600 dark:text-sky-300 hover:scale-105 transition">
+          <span data-i18n="showAllMonth">عرض كل الشهر</span> ✕
+        </button>
+      </div>
+      <div id="weekdaysHeader" class="grid grid-cols-7 gap-2 text-center text-[11px] font-bold glass-muted mb-2.5">
+        <div>أحد</div><div>إثنين</div><div>ثلاثاء</div><div>أربعاء</div><div>خميس</div><div>جمعة</div><div>سبت</div>
+      </div>
+      <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
+    </section>
+
+    <!-- Transactions History -->
+    <section class="liquid-glass rounded-[2rem] p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-base font-bold flex items-center gap-2">
+          <span>🧾</span>
+          <span data-i18n="historyTitle">سجل المصروفات</span>
+          <span id="txCountBadge" class="px-2.5 py-0.5 rounded-full liquid-glass text-xs font-bold">0</span>
+        </h2>
+        <select id="filterCategory" class="glass-input px-3 py-1.5 rounded-full text-xs font-semibold outline-none">
+          <option value="all">كل الفئات</option>
+          <option value="food">🍔 أكل وشرب</option>
+          <option value="transport">🚌 مواصلات</option>
+          <option value="fun">🎮 ترفيه</option>
+          <option value="study">📚 دراسة</option>
+          <option value="shopping">👕 مشتريات</option>
+          <option value="other">📦 أخرى</option>
+        </select>
+      </div>
+
+      <div id="txList" class="divide-y divide-slate-400/15"></div>
+    </section>
+  </main>
+
+  <!-- iOS Liquid Glass Floating Bottom Tab Bar (Draggable Pill) -->
+  <nav aria-label="Bottom Navigation" class="fixed bottom-4 inset-x-0 z-50 px-4 pointer-events-none">
+    <div id="tabBarTrack" class="relative max-w-md mx-auto ios-tab-glass rounded-full p-1.5 grid grid-cols-4 gap-1 pointer-events-auto select-none touch-none">
+      <!-- Sliding Liquid Glass Pill -->
+      <div id="tabPill" aria-hidden="true" class="absolute top-1.5 bottom-1.5 left-1.5 rounded-full bg-[#007AFF]/15 dark:bg-[#0A84FF]/25 border border-[#007AFF]/35 dark:border-[#0A84FF]/40 shadow-sm backdrop-blur-md pointer-events-none transition-transform duration-300 ease-out" style="width: calc((100% - 12px) / 4);"></div>
+      <button type="button" data-tab="home" data-idx="0" class="tab-nav-btn relative z-10 py-1.5 px-2 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-sky-700 dark:text-sky-300 transition">
+        <span class="tab-icon tab-icon-active text-base leading-none">🏠</span>
+        <span data-i18n="tabHome">الرئيسية</span>
+      </button>
+      <button type="button" data-tab="add" data-idx="1" class="tab-nav-btn relative z-10 py-1.5 px-2 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold glass-muted transition">
+        <span class="tab-icon tab-icon-inactive text-base leading-none">⚡</span>
+        <span data-i18n="tabAdd">مصروف</span>
+      </button>
+      <button type="button" data-tab="calendar" data-idx="2" class="tab-nav-btn relative z-10 py-1.5 px-2 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold glass-muted transition">
+        <span class="tab-icon tab-icon-inactive text-base leading-none">📅</span>
+        <span data-i18n="tabCalendar">التقويم</span>
+      </button>
+      <button id="openPlanBtn" type="button" data-tab="plan" data-idx="3" class="tab-nav-btn relative z-10 py-1.5 px-2 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold glass-muted transition">
+        <span class="tab-icon tab-icon-inactive text-base leading-none">⚙️</span>
+        <span data-i18n="tabPlan">إعدادات</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Native iOS Settings Screen -->
+  <div id="planModal" class="fixed inset-0 z-40 hidden ios-settings-bg overflow-y-auto transition-opacity duration-200">
+<div class="max-w-4xl mx-auto px-4 pt-5 pb-36 space-y-5">
+      <!-- 0. Budget Plan & Profile (Preserved Existing Controls) -->
+      <form id="planForm">
+        <p data-i18n="planModalTitle" class="ios-section-title">خطة الميزانية</p>
+        <div class="ios-card shadow-sm">
+          <div class="ios-row ios-row-sep">
+            <div class="flex items-center gap-3">
+              <label for="userNameInput" data-i18n="userNameLbl" class="text-sm font-semibold">اسم المستخدم</label>
+            </div>
+            <input id="userNameInput" type="text" maxlength="25" required class="ios-input text-end w-36" />
+          </div>
+          <div class="ios-row ios-row-sep">
+            <div class="flex items-center gap-3">
+              <label for="incomeInput" data-i18n="incomeModalLbl" class="text-sm font-semibold">الدخل الشهري</label>
+            </div>
+            <input id="incomeInput" type="number" min="0" step="any" required class="ios-input text-end w-28 tabular-nums" />
+          </div>
+          <div class="ios-row ios-row-sep">
+            <div class="flex items-center gap-3">
+              <label for="fixedInput" data-i18n="fixedModalLbl" class="text-sm font-semibold">المصاريف الثابتة</label>
+            </div>
+            <input id="fixedInput" type="number" min="0" step="any" required class="ios-input text-end w-28 tabular-nums" />
+          </div>
+          <div class="ios-row ios-row-sep">
+            <div class="flex items-center gap-3">
+              <label for="savingsInput" data-i18n="savingsModalLbl" class="text-sm font-semibold">هدف الادخار</label>
+            </div>
+            <input id="savingsInput" type="number" min="0" step="any" required class="ios-input text-end w-28 tabular-nums" />
+          </div>
+          <div class="ios-row">
+            <button type="submit" data-i18n="savePlanBtn" class="w-full py-1.5 text-center text-sm font-bold text-[#007AFF] hover:opacity-75 transition">حفظ خطة الميزانية</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 1. Appearance, Language, Currency, Monthly Start Date -->
+      <div>
+        <p data-i18n="generalSection" class="ios-section-title">التخصيص والعرض</p>
+        <div class="ios-card shadow-sm">
+          <!-- Appearance -->
+          <div class="ios-row ios-row-sep flex-wrap">
+            <div class="flex items-center gap-3">
+              <span data-i18n="appearanceLbl" class="text-sm font-semibold">المظهر</span>
+            </div>
+            <div class="ios-segment" role="group" aria-label="Appearance">
+              <button type="button" data-theme-mode="light" class="theme-seg-btn ios-seg-btn" data-i18n="themeLight">نهاري</button>
+              <button type="button" data-theme-mode="dark" class="theme-seg-btn ios-seg-btn" data-i18n="themeDark">ليلي</button>
+              <button type="button" data-theme-mode="system" class="theme-seg-btn ios-seg-btn" data-i18n="themeSystem">النظام</button>
+            </div>
+          </div>
+
+          <!-- Currency (13 Currencies) -->
+          <div class="ios-row ios-row-sep">
+            <div class="flex items-center gap-3">
+              <label for="currencySelect" data-i18n="currencyLbl" class="text-sm font-semibold">العملة</label>
+            </div>
+            <select id="currencySelect" class="ios-select text-end max-w-[190px]">
+              <option value="ج.م">Egyptian Pound (EGP)</option>
+              <option value="₪">Israeli Shekel (ILS)</option>
+              <option value="$">US Dollar (USD)</option>
+              <option value="€">Euro (EUR)</option>
+              <option value="£">British Pound (GBP)</option>
+              <option value="ر.س">Saudi Riyal (SAR)</option>
+              <option value="د.إ">UAE Dirham (AED)</option>
+              <option value="د.ك">Kuwaiti Dinar (KWD)</option>
+              <option value="د.أ">Jordanian Dinar (JOD)</option>
+              <option value="ر.ق">Qatari Riyal (QAR)</option>
+              <option value="₺">Turkish Lira (TRY)</option>
+              <option value="د.ب">Bahraini Dinar (BHD)</option>
+              <option value="ر.ع">Omani Rial (OMR)</option>
+            </select>
+          </div>
+
+          <!-- Language -->
+          <div class="ios-row ios-row-sep">
+            <div class="flex items-center gap-3">
+              <span data-i18n="languageLbl" class="text-sm font-semibold">اللغة</span>
+            </div>
+            <div class="ios-segment" role="group" aria-label="Language">
+              <button type="button" data-set-lang="ar" class="lang-seg-btn ios-seg-btn">العربية</button>
+              <button type="button" data-set-lang="en" class="lang-seg-btn ios-seg-btn">English</button>
+            </div>
+          </div>
+
+          <!-- Monthly Start Date -->
+          <div class="ios-row">
+            <div class="flex items-center gap-3">
+              <label for="monthStartSelect" data-i18n="monthStartLbl" class="text-sm font-semibold">بداية الشهر المالي</label>
+            </div>
+            <select id="monthStartSelect" class="ios-select text-end"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Data Management -->
+      <div>
+        <p data-i18n="dataSection" class="ios-section-title">إدارة البيانات</p>
+        <div class="ios-card shadow-sm">
+          <button id="exportDataBtn" type="button" class="ios-row ios-row-sep w-full text-start hover:bg-black/5 dark:hover:bg-white/5">
+            <div class="flex items-center gap-3">
+              <span data-i18n="exportDataLbl" class="text-sm font-semibold">تصدير البيانات</span>
+            </div>
+            <span class="text-xs text-[#8E8E93] font-semibold flex items-center gap-1"><span>JSON</span><span class="inline-block rtl:rotate-180">›</span></span>
+          </button>
+          <button id="restoreDataBtn" type="button" class="ios-row w-full text-start hover:bg-black/5 dark:hover:bg-white/5">
+            <div class="flex items-center gap-3">
+              <span data-i18n="restoreDataLbl" class="text-sm font-semibold">استعادة البيانات</span>
+            </div>
+            <span class="text-sm text-[#8E8E93] font-semibold inline-block rtl:rotate-180">›</span>
+          </button>
+          <input id="restoreFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
+      <!-- 3. Assistant & Reset -->
+      <div>
+        <p data-i18n="maintenanceSection" class="ios-section-title">المساعد وإعادة الضبط</p>
+        <div class="ios-card shadow-sm">
+          <button id="reinitAssistantBtn" type="button" class="ios-row ios-row-sep w-full text-start hover:bg-black/5 dark:hover:bg-white/5">
+            <div class="flex items-center gap-3">
+              <span data-i18n="reinitAssistantLbl" class="text-sm font-semibold text-[#FF9F0A]">إعادة تهيئة المساعد</span>
+            </div>
+            <span class="text-sm text-[#8E8E93] font-semibold inline-block rtl:rotate-180">›</span>
+          </button>
+          <button id="resetAppSettingsBtn" type="button" class="ios-row w-full text-start hover:bg-rose-500/10">
+            <div class="flex items-center gap-3">
+              <span data-i18n="resetAppLbl" class="text-sm font-semibold text-[#FF3B30]">إعادة ضبط التطبيق بالكامل</span>
+            </div>
+            <span class="text-xs text-[#FF3B30]">›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. About App -->
+      <div>
+        <p data-i18n="aboutSection" class="ios-section-title">حول التطبيق</p>
+        <div class="ios-card shadow-sm">
+          <div class="ios-row ios-row-sep">
+            <div class="flex items-center gap-3">
+              <span data-i18n="appNameLbl" class="text-sm font-semibold">اسم التطبيق</span>
+            </div>
+            <span data-i18n="appNameValue" class="text-sm text-[#8E8E93] font-semibold">ميزان</span>
+          </div>
+          <div class="ios-row ios-row-sep">
+            <div class="flex items-center gap-3">
+              <span data-i18n="versionLbl" class="text-sm font-semibold">الإصدار</span>
+            </div>
+            <span class="text-sm text-[#8E8E93] font-semibold tabular-nums">0.0.1</span>
+          </div>
+          <div class="ios-row ios-row-sep">
+            <div class="flex items-center gap-3">
+              <span data-i18n="developerLbl" class="text-sm font-semibold">المطور</span>
+            </div>
+            <span class="text-sm text-[#8E8E93] font-semibold">Muayad Ahmed</span>
+          </div>
+          <div class="ios-row">
+            <div class="flex items-center gap-3">
+              <span data-i18n="otherAppsLbl" class="text-sm font-semibold">تطبيقاتنا الأخرى</span>
+            </div>
+            <span data-i18n="soonLbl" class="text-xs px-2.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-[#8E8E93] font-semibold">قريباً</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reinitialize Assistant Confirmation Modal -->
+  <div id="reinitModal" class="fixed inset-0 z-[60] hidden bg-black/25 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="liquid-glass rounded-[22px] max-w-xs w-full p-5 text-center space-y-3 shadow-2xl">
+      <div class="text-3xl">🤖</div>
+      <h4 data-i18n="reinitModalTitle" class="text-base font-bold">إعادة تهيئة المساعد؟</h4>
+      <p data-i18n="reinitModalDesc" class="text-xs text-[#6D6D72] dark:text-[#8E8E93]">سيتم مسح سجل المحادثة وتفضيلات المساعد فقط، ولن يتم حذف مصاريفك أو بياناتك.</p>
+      <div class="flex gap-2 pt-1">
+        <button id="confirmReinitBtn" type="button" data-i18n="confirmBtn" class="flex-1 py-2 rounded-xl bg-[#FF9F0A] text-white font-bold text-sm">تأكيد</button>
+        <button id="cancelReinitBtn" type="button" data-i18n="cancelBtn" class="flex-1 py-2 rounded-xl bg-black/5 dark:bg-white/10 font-semibold text-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full App Reset Confirmation Modal -->
+  <div id="fullResetModal" class="fixed inset-0 z-[60] hidden bg-black/25 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="liquid-glass rounded-[22px] max-w-xs w-full p-5 text-center space-y-3 shadow-2xl">
+      <div class="text-3xl">⚠️</div>
+      <h4 data-i18n="fullResetTitle" class="text-base font-bold text-[#FF3B30]">تحذير: إعادة ضبط التطبيق</h4>
+      <p data-i18n="fullResetDesc" class="text-xs text-[#6D6D72] dark:text-[#8E8E93]">سيؤدي هذا إلى حذف جميع المصاريف والأهداف والإعدادات نهائياً والعودة للوضع الافتراضي.</p>
+      <div class="flex gap-2 pt-1">
+        <button id="confirmFullResetBtn" type="button" data-i18n="confirmFullResetBtn" class="flex-1 py-2 rounded-xl bg-[#FF3B30] text-white font-bold text-sm">حذف الكل</button>
+        <button id="cancelFullResetBtn" type="button" data-i18n="cancelBtn" class="flex-1 py-2 rounded-xl bg-black/5 dark:bg-white/10 font-semibold text-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Goal Modal -->
+  <div id="goalModal" class="fixed inset-0 z-50 hidden bg-slate-900/25 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="liquid-glass rounded-[2rem] max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 data-i18n="goalModalTitle" class="text-lg font-extrabold">تعديل هدف الحصالة</h3>
+        <button id="closeGoalBtn" type="button" class="w-8 h-8 rounded-full liquid-glass font-bold">✕</button>
+      </div>
+      <form id="goalForm" class="space-y-3.5">
+        <div>
+          <label for="goalNameInput" data-i18n="goalNameLbl" class="block text-xs font-semibold glass-muted mb-1">اسم الهدف</label>
+          <input id="goalNameInput" type="text" maxlength="40" required class="glass-input w-full px-3.5 py-2 rounded-2xl outline-none font-bold text-sm" />
+        </div>
+        <div>
+          <label for="goalTargetInput" data-i18n="goalTargetLbl" class="block text-xs font-semibold glass-muted mb-1">المبلغ المطلوب</label>
+          <input id="goalTargetInput" type="number" min="1" step="any" required class="glass-input w-full px-3.5 py-2 rounded-2xl outline-none font-bold tabular-nums" />
+        </div>
+        <div>
+          <label for="goalSavedInput" data-i18n="goalSavedLbl" class="block text-xs font-semibold glass-muted mb-1">المبلغ المحوش حالياً</label>
+          <input id="goalSavedInput" type="number" min="0" step="any" required class="glass-input w-full px-3.5 py-2 rounded-2xl outline-none font-bold tabular-nums" />
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="submit" data-i18n="saveGoalBtn" class="flex-1 py-2.5 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#3395FF] text-white font-bold text-sm transition shadow-md">حفظ الهدف</button>
+          <button id="cancelGoalBtn" type="button" data-i18n="cancelBtn" class="px-4 py-2.5 rounded-2xl liquid-glass font-semibold text-sm transition">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-900/25 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="liquid-glass rounded-[2rem] max-w-sm w-full p-6 text-center space-y-4">
+      <div class="text-3xl">🗑️</div>
+      <h3 data-i18n="resetModalTitle" class="text-base font-extrabold">مسح كل المصروفات المسجلة؟</h3>
+      <p data-i18n="resetModalDesc" class="text-xs glass-muted">سيتم حذف سجل المصروفات والبدء من الصفر مع إبقاء خطة الميزانية.</p>
+      <div class="flex gap-2">
+        <button id="confirmResetBtn" type="button" data-i18n="confirmResetBtn" class="flex-1 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition">نعم، امسح</button>
+        <button id="cancelResetBtn" type="button" data-i18n="cancelBtn" class="flex-1 py-2.5 rounded-2xl liquid-glass font-semibold text-sm transition">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full liquid-glass-strong text-xs font-bold shadow-xl"></div>
+
+  <script>
+    const STORAGE_KEY = 'tapsheet_ar_v3';
+
+    const I18N = {
+      ar: {
+        tabHome: 'الرئيسية',
+        tabAdd: 'مصروف',
+        tabCalendar: 'التقويم',
+        tabPlan: 'إعدادات',
+        userNameLbl: 'اسم المستخدم',
+        reset: 'إعادة ضبط',
+        safeToSpend: 'المتاح للصرف',
+        incomeLbl: 'الدخل',
+        fixedLbl: 'ثابت',
+        savingsLbl: 'الادخار',
+        assistantTitle: 'المساعد الذكي واللصق',
+        assistantHint: 'يسجّل المصاريف، يحلل رسائل البنك، ويحسب المتبقي — جرّب:',
+        assistantPlaceholder: 'اكتب مصروفك أو الصق رسالة المحفظة...',
+        runBtn: 'تنفيذ ✨',
+        quickAddTitle: 'تسجيل مصروف سريع',
+        amountLbl: 'المبلغ',
+        addBtn: '+ إضافة',
+        categoryLbl: 'الفئة',
+        noteLbl: 'ملاحظة (اختياري)',
+        notePlaceholder: 'مثال: سندويتش أو كارت شحن',
+        chartTitle: 'تحليل المصاريف',
+        emptyChart: 'سجّل أول مصروف ليظهر المخطط',
+        goalSectionTitle: 'الحصالة الذكية',
+        editGoalBtn: 'تغيير الهدف',
+        calendarTitle: 'التقويم الشهري',
+        showAllMonth: 'عرض كل الشهر',
+        historyTitle: 'سجل المصروفات',
+        allCats: 'كل الفئات',
+        emptyTx: 'لا توجد مصروفات مسجلة حتى الآن.',
+        planModalTitle: 'إعداد خطة الميزانية',
+        incomeModalLbl: 'الدخل أو المصروف الشهري',
+        fixedModalLbl: 'المصاريف الثابتة',
+        savingsModalLbl: 'هدف الادخار الشهري',
+        currencyLbl: 'العملة',
+        settingsHeader: 'الإعدادات',
+        doneBtn: 'تم',
+        generalSection: 'التخصيص والعرض',
+        appearanceLbl: 'المظهر',
+        themeLight: 'نهاري',
+        themeDark: 'ليلي',
+        themeSystem: 'النظام',
+        languageLbl: 'اللغة',
+        monthStartLbl: 'بداية الشهر المالي',
+        dataSection: 'إدارة البيانات',
+        exportDataLbl: 'تصدير البيانات',
+        restoreDataLbl: 'استعادة البيانات',
+        maintenanceSection: 'المساعد وإعادة الضبط',
+        reinitAssistantLbl: 'إعادة تهيئة المساعد',
+        resetAppLbl: 'إعادة ضبط التطبيق بالكامل',
+        aboutSection: 'حول التطبيق',
+        appNameLbl: 'اسم التطبيق',
+        appNameValue: 'ميزان',
+        versionLbl: 'الإصدار',
+        developerLbl: 'المطور',
+        otherAppsLbl: 'تطبيقاتنا الأخرى',
+        soonLbl: 'قريباً',
+        reinitModalTitle: 'إعادة تهيئة المساعد؟',
+        reinitModalDesc: 'سيتم مسح سجل المحادثة وتفضيلات المساعد فقط، ولن يتم حذف مصاريفك أو بياناتك.',
+        confirmBtn: 'تأكيد',
+        fullResetTitle: 'تحذير: إعادة ضبط التطبيق',
+        fullResetDesc: 'سيؤدي هذا إلى حذف جميع المصاريف والأهداف والإعدادات نهائياً والعودة للوضع الافتراضي.',
+        confirmFullResetBtn: 'حذف الكل',
+        savePlanBtn: 'حفظ خطة الميزانية',
+        cancelBtn: 'إلغاء',
+        goalModalTitle: 'تعديل هدف الحصالة',
+        goalNameLbl: 'اسم الهدف',
+        goalTargetLbl: 'المبلغ المطلوب',
+        goalSavedLbl: 'المبلغ المحوش حالياً',
+        saveGoalBtn: 'حفظ الهدف',
+        resetModalTitle: 'مسح كل المصروفات المسجلة؟',
+        resetModalDesc: 'سيتم حذف سجل المصروفات والبدء من الصفر مع إبقاء خطة الميزانية.',
+        confirmResetBtn: 'نعم، امسح',
+        statusSafe: '● آمن',
+        statusWarn: '● قريب من الحد',
+        statusDanger: '● تجاوزت الحد',
+        weekdays: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+        cats: {
+          food: 'أكل وشرب',
+          transport: 'مواصلات',
+          fun: 'ترفيه',
+          study: 'دراسة',
+          shopping: 'مشتريات',
+          other: 'أخرى'
+        }
+      },
+      en: {
+        tabHome: 'Home',
+        tabAdd: 'Add',
+        tabCalendar: 'Calendar',
+        tabPlan: 'Settings',
+        userNameLbl: 'Your Name',
+        reset: 'Reset',
+        safeToSpend: 'Safe to Spend',
+        incomeLbl: 'Income',
+        fixedLbl: 'Fixed',
+        savingsLbl: 'Savings',
+        assistantTitle: 'Smart Assistant & Paste',
+        assistantHint: 'Logs expenses, parses bank SMS, & checks balance — try:',
+        assistantPlaceholder: 'Type an expense or paste a wallet SMS...',
+        runBtn: 'Run ✨',
+        quickAddTitle: 'Quick Add',
+        amountLbl: 'Amount',
+        addBtn: '+ Add',
+        categoryLbl: 'Category',
+        noteLbl: 'Note (optional)',
+        notePlaceholder: 'e.g. Coffee or Metro',
+        chartTitle: 'Spending Breakdown',
+        emptyChart: 'Log an expense to view chart',
+        goalSectionTitle: 'Savings Goal',
+        editGoalBtn: 'Edit Goal',
+        calendarTitle: 'Monthly Calendar',
+        showAllMonth: 'All Month',
+        historyTitle: 'Transactions',
+        allCats: 'All Categories',
+        emptyTx: 'No expenses logged yet.',
+        planModalTitle: 'Budget Plan',
+        incomeModalLbl: 'Monthly Income',
+        fixedModalLbl: 'Fixed Expenses',
+        savingsModalLbl: 'Savings Goal',
+        currencyLbl: 'Currency',
+        settingsHeader: 'Settings',
+        doneBtn: 'Done',
+        generalSection: 'Preferences',
+        appearanceLbl: 'Appearance',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        themeSystem: 'System',
+        languageLbl: 'Language',
+        monthStartLbl: 'Monthly Start Date',
+        dataSection: 'Data Management',
+        exportDataLbl: 'Export Data',
+        restoreDataLbl: 'Restore Data',
+        maintenanceSection: 'Assistant & Reset',
+        reinitAssistantLbl: 'Reinitialize Assistant',
+        resetAppLbl: 'Reset App',
+        aboutSection: 'About App',
+        appNameLbl: 'App Name',
+        appNameValue: 'MIZAN',
+        versionLbl: 'Version',
+        developerLbl: 'Developer',
+        otherAppsLbl: 'Our Other Apps',
+        soonLbl: 'Soon',
+        reinitModalTitle: 'Reinitialize Assistant?',
+        reinitModalDesc: 'This resets assistant context and preferences only. Your expenses and data remain safe.',
+        confirmBtn: 'Confirm',
+        fullResetTitle: 'Warning: Reset App',
+        fullResetDesc: 'This will permanently delete all expenses, goals, and settings and restore defaults.',
+        confirmFullResetBtn: 'Delete All',
+        savePlanBtn: 'Save Budget Plan',
+        cancelBtn: 'Cancel',
+        goalModalTitle: 'Edit Savings Goal',
+        goalNameLbl: 'Goal Name',
+        goalTargetLbl: 'Target Amount',
+        goalSavedLbl: 'Saved So Far',
+        saveGoalBtn: 'Save Goal',
+        resetModalTitle: 'Clear all expenses?',
+        resetModalDesc: 'This removes logged transactions while keeping your budget plan.',
+        confirmResetBtn: 'Yes, Clear',
+        statusSafe: '● Safe',
+        statusWarn: '● Low',
+        statusDanger: '● Over',
+        weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        cats: {
+          food: 'Food',
+          transport: 'Transport',
+          fun: 'Fun',
+          study: 'Study',
+          shopping: 'Shopping',
+          other: 'Other'
+        }
+      }
+    };
+
+    // Apple iOS Liquid Glass vibrant palette
+    const CATEGORIES = {
+      food: { icon: '🍔', color: 'rgba(10, 132, 255, 0.88)' },
+      transport: { icon: '🚌', color: 'rgba(48, 209, 88, 0.88)' },
+      fun: { icon: '🎮', color: 'rgba(191, 90, 242, 0.88)' },
+      study: { icon: '📚', color: 'rgba(255, 159, 10, 0.88)' },
+      shopping: { icon: '👕', color: 'rgba(255, 55, 95, 0.88)' },
+      other: { icon: '📦', color: 'rgba(100, 210, 255, 0.88)' }
+    };
+
+    let state = {
+      lang: 'ar',
+      themeMode: 'light',
+      darkMode: false,
+      monthStartDay: 1,
+      plan: {
+        userName: 'مؤيد',
+        income: 3000,
+        fixed: 500,
+        savings: 500,
+        currency: 'ج.م'
+      },
+      goal: {
+        name: '🎧 سماعة جديدة',
+        target: 1000,
+        saved: 0
+      },
+      selectedCat: 'food',
+      filterCat: 'all',
+      selectedDay: null,
+      transactions: []
+    };
+
+    let chartInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tapsheet_ar_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.plan && Array.isArray(parsed.transactions)) {
+            state.plan = { ...state.plan, ...parsed.plan };
+            state.transactions = parsed.transactions;
+            if (parsed.goal) state.goal = { ...state.goal, ...parsed.goal };
+            if (typeof parsed.darkMode === 'boolean') state.darkMode = parsed.darkMode;
+            if (['light', 'dark', 'system'].includes(parsed.themeMode)) state.themeMode = parsed.themeMode;
+            if (Number.isInteger(parsed.monthStartDay) && parsed.monthStartDay >= 1 && parsed.monthStartDay <= 28) state.monthStartDay = parsed.monthStartDay;
+            if (parsed.lang === 'ar' || parsed.lang === 'en') state.lang = parsed.lang;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          lang: state.lang,
+          themeMode: state.themeMode,
+          darkMode: state.darkMode,
+          monthStartDay: state.monthStartDay,
+          plan: state.plan,
+          goal: state.goal,
+          transactions: state.transactions
+        }));
+      } catch (e) {}
+    }
+
+    function applyThemeAndLang() {
+      const root = document.documentElement;
+      const t = I18N[state.lang];
+
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const effectiveDark = state.themeMode === 'system' ? prefersDark : state.themeMode === 'dark';
+      state.darkMode = effectiveDark;
+      if (effectiveDark) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+      document.querySelectorAll('.theme-seg-btn').forEach(btn => {
+        if (btn.dataset.themeMode === state.themeMode) {
+          btn.classList.add('ios-seg-active');
+        } else {
+          btn.classList.remove('ios-seg-active');
+        }
+      });
+      document.querySelectorAll('.lang-seg-btn').forEach(btn => {
+        if (btn.dataset.setLang === state.lang) {
+          btn.classList.add('ios-seg-active');
+        } else {
+          btn.classList.remove('ios-seg-active');
+        }
+      });
+
+      root.lang = state.lang;
+      root.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+      document.title = state.lang === 'ar' ? 'ميزان' : 'MIZAN';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.dataset.i18n;
+        if (t[key]) el.textContent = t[key];
+      });
+
+      document.querySelectorAll('[data-cat-label]').forEach(el => {
+        const key = el.dataset.catLabel;
+        if (t.cats[key]) el.textContent = t.cats[key];
+      });
+
+      document.getElementById('assistantInput').placeholder = t.assistantPlaceholder;
+      document.getElementById('noteInput').placeholder = t.notePlaceholder;
+
+      const filterSel = document.getElementById('filterCategory');
+      filterSel.options[0].textContent = t.allCats;
+      Object.keys(CATEGORIES).forEach((k, idx) => {
+        filterSel.options[idx + 1].textContent = `${CATEGORIES[k].icon} ${t.cats[k]}`;
+      });
+
+      const userName = state.plan.userName || (state.lang === 'ar' ? 'مؤيد' : 'Muayad');
+      document.getElementById('userGreeting').textContent = state.lang === 'ar' ? `أهلاً، ${userName}` : `Hi, ${userName}`;
+
+      const wd = document.getElementById('weekdaysHeader');
+      wd.innerHTML = t.weekdays.map(d => `<div>${d}</div>`).join('');
+    }
+
+    function formatNum(n) {
+      return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function getActivePeriodStart() {
+      const now = new Date();
+      const startDay = state.monthStartDay || 1;
+      let periodStart = new Date(now.getFullYear(), now.getMonth(), startDay);
+      if (now.getDate() < startDay) {
+        periodStart = new Date(now.getFullYear(), now.getMonth() - 1, startDay);
+      }
+      return periodStart;
+    }
+
+    function getPeriodTransactions() {
+      const periodStart = getActivePeriodStart();
+      return state.transactions.filter(tx => new Date(tx.createdAt) >= periodStart);
+    }
+
+    function getDaysLeftInMonth() {
+      const now = new Date();
+      const startDay = state.monthStartDay || 1;
+      let nextStart = new Date(now.getFullYear(), now.getMonth(), startDay);
+      if (now.getDate() >= startDay) {
+        nextStart = new Date(now.getFullYear(), now.getMonth() + 1, startDay);
+      }
+      const diffDays = Math.ceil((nextStart - now) / (1000 * 60 * 60 * 24));
+      return Math.max(1, diffDays);
+    }
+
+    function renderCategoryButtons() {
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const isSelected = btn.dataset.cat === state.selectedCat;
+        if (isSelected) {
+          btn.className = 'cat-btn px-2.5 py-2 rounded-2xl border-2 border-[#007AFF] bg-[#007AFF]/15 text-[#007AFF] dark:border-[#0A84FF] dark:bg-[#0A84FF]/20 dark:text-[#60A5FA] text-xs font-extrabold flex items-center justify-center gap-1 transition shadow-sm';
+        } else {
+          btn.className = 'cat-btn px-2.5 py-2 rounded-2xl liquid-glass text-xs font-semibold flex items-center justify-center gap-1 hover:scale-[1.02] transition';
+        }
+      });
+    }
+
+    function renderChart(catTotals) {
+      const canvas = document.getElementById('categoryChart');
+      const emptyMsg = document.getElementById('emptyChartMsg');
+      const entries = Object.entries(catTotals).filter(([, val]) => val > 0);
+      const legendColor = state.darkMode ? '#e2e8f0' : '#334155';
+      const t = I18N[state.lang];
+
+      if (entries.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        if (chartInstance) {
+          chartInstance.destroy();
+          chartInstance = null;
+        }
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+      const labels = entries.map(([k]) => `${CATEGORIES[k].icon} ${t.cats[k]}`);
+      const data = entries.map(([, v]) => v);
+      const colors = entries.map(([k]) => CATEGORIES[k].color);
+
+      if (chartInstance) {
+        chartInstance.data.labels = labels;
+        chartInstance.data.datasets[0].data = data;
+        chartInstance.data.datasets[0].backgroundColor = colors;
+        chartInstance.options.plugins.legend.labels.color = legendColor;
+        chartInstance.update();
+      } else if (typeof Chart !== 'undefined') {
+        chartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data,
+              backgroundColor: colors,
+              borderColor: 'rgba(255, 255, 255, 0.75)',
+              borderWidth: 2,
+              borderRadius: 12,
+              spacing: 5,
+              hoverOffset: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: legendColor,
+                  usePointStyle: true,
+                  pointStyle: 'circle',
+                  boxWidth: 8,
+                  padding: 12,
+                  font: { family: 'Cairo, Inter, sans-serif', size: 11, weight: '600' }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderGoal() {
+      const { name, target, saved } = state.goal;
+      const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+      document.getElementById('goalNameDisplay').textContent = name;
+      document.getElementById('goalSavedDisplay').textContent = formatNum(saved);
+      document.getElementById('goalTargetDisplay').textContent = formatNum(target);
+      document.getElementById('goalProgressBar').style.width = `${pct}%`;
+      document.getElementById('goalPercentDisplay').textContent = `${pct}%`;
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendarGrid');
+      const label = document.getElementById('calendarMonthLabel');
+      const clearBtn = document.getElementById('clearDayFilterBtn');
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const todayDate = now.getDate();
+
+      label.textContent = now.toLocaleDateString(state.lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' });
+      if (state.selectedDay !== null) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      const firstDayIdx = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const dayTotals = {};
+      state.transactions.forEach(tx => {
+        const d = new Date(tx.createdAt);
+        if (d.getFullYear() === year && d.getMonth() === month) {
+          const dayNum = d.getDate();
+          dayTotals[dayNum] = (dayTotals[dayNum] || 0) + Number(tx.amount || 0);
+        }
+      });
+
+      let cells = '';
+      for (let i = 0; i < firstDayIdx; i++) {
+        cells += '<div class="min-h-[60px] sm:min-h-[66px] rounded-2xl"></div>';
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const total = dayTotals[day] || 0;
+        const isToday = day === todayDate;
+        const isSelected = state.selectedDay === day;
+        let cls = 'cal-day min-h-[60px] sm:min-h-[66px] rounded-2xl p-1.5 flex flex-col items-center justify-between text-xs sm:text-sm transition ';
+        if (isSelected) {
+          cls += 'border-2 border-slate-800 dark:border-white bg-slate-900/10 dark:bg-white/15 font-extrabold shadow-sm';
+        } else if (isToday) {
+          cls += 'liquid-glass-strong border border-slate-400/60 font-bold';
+        } else {
+          cls += 'liquid-glass hover:scale-[1.03]';
+        }
+        const badge = total > 0
+          ? `<span class="text-[11px] leading-tight font-bold text-rose-600 dark:text-rose-400 tabular-nums truncate max-w-full">-${formatNum(total)}</span>`
+          : '<span class="text-[10px] opacity-30">—</span>';
+        cells += `<button type="button" data-day="${day}" class="${cls}"><span>${day}</span>${badge}</button>`;
+      }
+      grid.innerHTML = cells;
+
+      grid.querySelectorAll('.cal-day').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const d = Number(btn.dataset.day);
+          state.selectedDay = state.selectedDay === d ? null : d;
+          renderCalendar();
+          renderTransactions();
+        });
+      });
+    }
+
+    function renderTransactions() {
+      const list = document.getElementById('txList');
+      const t = I18N[state.lang];
+      const now = new Date();
+      let filtered = state.filterCat === 'all'
+        ? state.transactions
+        : state.transactions.filter(tx => tx.category === state.filterCat);
+      if (state.selectedDay !== null) {
+        filtered = filtered.filter(tx => {
+          const d = new Date(tx.createdAt);
+          return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === state.selectedDay;
+        });
+      }
+
+      document.getElementById('txCountBadge').textContent = String(filtered.length);
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="py-8 text-center text-sm glass-muted">${t.emptyTx}</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(tx => {
+        const catKey = CATEGORIES[tx.category] ? tx.category : 'other';
+        const cat = CATEGORIES[catKey];
+        const catLabel = t.cats[catKey];
+        const dateStr = new Date(tx.createdAt).toLocaleDateString(state.lang === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const safeNote = tx.note ? tx.note.replace(/</g, '&lt;').replace(/>/g, '&gt;') : catLabel;
+        return `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-lg shrink-0">${cat.icon}</div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold truncate">${safeNote}</p>
+                <p class="text-[11px] glass-muted">${catLabel} • ${dateStr}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm font-extrabold tabular-nums">-${formatNum(tx.amount)} ${state.plan.currency}</span>
+              <button type="button" data-del="${tx.id}" aria-label="Delete" class="del-tx w-7 h-7 rounded-full liquid-glass hover:bg-rose-500/20 hover:text-rose-500 text-xs font-bold transition">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.del-tx').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.del;
+          state.transactions = state.transactions.filter(tItem => tItem.id !== id);
+          saveState();
+          renderAll();
+          showToast(state.lang === 'ar' ? 'تم حذف المصروف' : 'Expense deleted');
+        });
+      });
+    }
+
+    function renderAll() {
+      applyThemeAndLang();
+      const t = I18N[state.lang];
+      const { income, fixed, savings, currency } = state.plan;
+      const spendableBudget = Math.max(0, income - fixed - savings);
+      const periodTxs = getPeriodTransactions();
+      const totalSpent = periodTxs.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+      const remaining = spendableBudget - totalSpent;
+
+      document.querySelectorAll('.assist-ex-btn').forEach((btn, i) => {
+        const labelsAr = ['قهوة 25', 'كم متاح لي؟', 'لصق رسالة خصم'];
+        const labelsEn = ['coffee 25', 'how much left?', 'paste bank SMS'];
+        btn.textContent = state.lang === 'ar' ? labelsAr[i] : labelsEn[i];
+      });
+      document.querySelectorAll('.currencyLabel').forEach(el => {
+        el.textContent = currency;
+      });
+
+      document.getElementById('remainingDisplay').textContent = formatNum(remaining);
+      document.getElementById('spentDisplay').textContent = formatNum(totalSpent);
+      document.getElementById('incomeMini').textContent = formatNum(income);
+      document.getElementById('fixedMini').textContent = formatNum(fixed);
+      document.getElementById('savingsMini').textContent = formatNum(savings);
+
+      const pct = spendableBudget > 0 ? Math.min(100, Math.round((totalSpent / spendableBudget) * 100)) : (totalSpent > 0 ? 100 : 0);
+      document.getElementById('budgetProgress').style.width = `${pct}%`;
+
+      const hero = document.getElementById('heroCard');
+      const badge = document.getElementById('statusBadge');
+      if (remaining < 0) {
+        hero.className = 'rounded-[2rem] p-5 sm:p-6 text-white transition-all duration-300 hero-danger';
+        badge.textContent = t.statusDanger;
+      } else if (spendableBudget > 0 && remaining <= spendableBudget * 0.2) {
+        hero.className = 'rounded-[2rem] p-5 sm:p-6 text-white transition-all duration-300 hero-warn';
+        badge.textContent = t.statusWarn;
+      } else {
+        hero.className = 'rounded-[2rem] p-5 sm:p-6 text-white transition-all duration-300 hero-safe';
+        badge.textContent = t.statusSafe;
+      }
+
+      const catTotals = {};
+      Object.keys(CATEGORIES).forEach(k => { catTotals[k] = 0; });
+      periodTxs.forEach(tx => {
+        const key = CATEGORIES[tx.category] ? tx.category : 'other';
+        catTotals[key] += Number(tx.amount || 0);
+      });
+
+      renderCategoryButtons();
+      renderChart(catTotals);
+      renderGoal();
+      renderCalendar();
+      renderTransactions();
+    }
+
+    function normalizeDigits(str) {
+      const ar = '٠١٢٣٤٥٦٧٨٩';
+      return str.replace(/[٠-٩]/g, d => String(ar.indexOf(d)));
+    }
+
+    function detectCategory(text) {
+      const t = text.toLowerCase();
+      if (/أكل|اكل|طعام|مطعم|شرب|سندويتش|كافيه|قهوة|شاي|غداء|عشاء|فطار|food|coffee|lunch|dinner/.test(t)) return 'food';
+      if (/مواصلات|أوبر|اوبر|كريم|مترو|باص|ميكروباص|تاكسي|بنزين|تذكرة|transport|uber|bus|taxi/.test(t)) return 'transport';
+      if (/ترفيه|لعب|لعبة|ببجي|سينما|نتفليكس|فيلم|خروجة|game|fun|movie/.test(t)) return 'fun';
+      if (/دراسة|كتاب|كراسة|قلم|درس|مدرسة|كورس|مذكرة|study|book|school/.test(t)) return 'study';
+      if (/شراء|مشتريات|لبس|ملابس|تيشيرت|حذاء|هدوم|تسوق|shop|clothes/.test(t)) return 'shopping';
+      return 'other';
+    }
+
+    function handleAssistantCommand(rawText) {
+      const replyBox = document.getElementById('assistantReply');
+      const clean = normalizeDigits(rawText).trim();
+      const isAr = state.lang === 'ar';
+      if (!clean) return;
+
+      if (/كم|باقي|متاح|ملخص|رصيد|حسابي|left|balance|how much|summary/.test(clean.toLowerCase()) && !/خصم|صرفت|دفعت|تحويل|شراء|spent|paid/.test(clean.toLowerCase())) {
+        const spendable = Math.max(0, state.plan.income - state.plan.fixed - state.plan.savings);
+        const spent = getPeriodTransactions().reduce((s, t) => s + Number(t.amount || 0), 0);
+        const rem = spendable - spent;
+        const daily = rem > 0 ? Math.floor(rem / getDaysLeftInMonth()) : 0;
+        replyBox.textContent = isAr
+          ? `🤖 المتاح لك الآن: ${formatNum(rem)} ${state.plan.currency} (صرفت ${formatNum(spent)} من أصل ${formatNum(spendable)})، والميزانية اليومية المقترحة ${formatNum(daily)} ${state.plan.currency}.`
+          : `🤖 Safe to spend: ${formatNum(rem)} ${state.plan.currency} (spent ${formatNum(spent)} of ${formatNum(spendable)}), ~${formatNum(daily)} ${state.plan.currency}/day.`;
+        replyBox.classList.remove('hidden');
+        return;
+      }
+
+      const numMatch = clean.match(/(\d+(?:\.\d+)?)/);
+      if (!numMatch) {
+        replyBox.textContent = isAr
+          ? '🤖 لم أجد رقماً في الرسالة. اكتب مثلاً: "صرفت 50 أكل" أو الصق رسالة المحفظة.'
+          : '🤖 No amount found. Try: "spent 50 food" or paste a wallet message.';
+        replyBox.classList.remove('hidden');
+        return;
+      }
+      const amount = parseFloat(numMatch[1]);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        replyBox.textContent = isAr ? '🤖 المبلغ يجب أن يكون أكبر من صفر.' : '🤖 Amount must be greater than zero.';
+        replyBox.classList.remove('hidden');
+        return;
+      }
+
+      if (/حوش|ادخار|حصالة|وفر|save|goal/.test(clean.toLowerCase())) {
+        state.goal.saved = Math.max(0, Number(state.goal.saved || 0) + amount);
+        saveState();
+        renderGoal();
+        replyBox.textContent = isAr
+          ? `🎯 تمت إضافة ${formatNum(amount)} ${state.plan.currency} إلى "${state.goal.name}".`
+          : `🎯 Added ${formatNum(amount)} ${state.plan.currency} to "${state.goal.name}".`;
+        replyBox.classList.remove('hidden');
+        showToast(isAr ? 'تمت الإضافة للحصالة' : 'Added to goal');
+        return;
+      }
+
+      if (/عدّل الدخل|عدل الدخل|دخلي|مصروفي الشهري|set income|income/.test(clean.toLowerCase())) {
+        state.plan.income = amount;
+        saveState();
+        renderAll();
+        replyBox.textContent = isAr
+          ? `⚙️ تم تحديث الدخل إلى ${formatNum(amount)} ${state.plan.currency}.`
+          : `⚙️ Income updated to ${formatNum(amount)} ${state.plan.currency}.`;
+        replyBox.classList.remove('hidden');
+        showToast(isAr ? 'تم تحديث الدخل' : 'Income updated');
+        return;
+      }
+
+      const cat = detectCategory(clean);
+      const isWalletMsg = /خصم|سحب|تحويل|محفظ|فودافون|انستاباي|إنستاباي|بنك|بطاقة|رصيدك|debited|wallet|card/.test(clean.toLowerCase());
+      const note = isWalletMsg ? (isAr ? 'عملية محفظة / دفع إلكتروني' : 'Wallet / Card transaction') : clean.slice(0, 45);
+      state.transactions.unshift({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        amount,
+        category: cat,
+        note,
+        createdAt: Date.now()
+      });
+      saveState();
+      renderAll();
+      const catLabel = I18N[state.lang].cats[cat];
+      replyBox.textContent = isAr
+        ? `✅ تم تسجيل ${formatNum(amount)} ${state.plan.currency} (${CATEGORIES[cat].icon} ${catLabel}) وحساب المتبقي تلقائياً.`
+        : `✅ Logged ${formatNum(amount)} ${state.plan.currency} (${CATEGORIES[cat].icon} ${catLabel}) and updated balance.`;
+      replyBox.classList.remove('hidden');
+      showToast(isAr ? 'تم التسجيل' : 'Logged');
+    }
+
+    function populateMonthStartSelect() {
+      const sel = document.getElementById('monthStartSelect');
+      if (sel.options.length === 0) {
+        for (let d = 1; d <= 28; d++) {
+          const opt = document.createElement('option');
+          opt.value = String(d);
+          opt.textContent = state.lang === 'ar' ? `يوم ${d}` : `Day ${d}`;
+          sel.appendChild(opt);
+        }
+      } else {
+        Array.from(sel.options).forEach((opt, idx) => {
+          opt.textContent = state.lang === 'ar' ? `يوم ${idx + 1}` : `Day ${idx + 1}`;
+        });
+      }
+      sel.value = String(state.monthStartDay || 1);
+    }
+
+    function openPlanModal() {
+      populateMonthStartSelect();
+      document.getElementById('userNameInput').value = state.plan.userName || 'مؤيد';
+      document.getElementById('incomeInput').value = state.plan.income;
+      document.getElementById('fixedInput').value = state.plan.fixed;
+      document.getElementById('savingsInput').value = state.plan.savings;
+      document.getElementById('currencySelect').value = state.plan.currency;
+      document.getElementById('planModal').classList.remove('hidden');
+    }
+
+    function closePlanModal() {
+      document.getElementById('planModal').classList.add('hidden');
+    }
+
+    function openGoalModal() {
+      document.getElementById('goalNameInput').value = state.goal.name;
+      document.getElementById('goalTargetInput').value = state.goal.target;
+      document.getElementById('goalSavedInput').value = state.goal.saved;
+      document.getElementById('goalModal').classList.remove('hidden');
+    }
+
+    function closeGoalModal() {
+      document.getElementById('goalModal').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+
+      let activeTabIdx = 0;
+      const track = document.getElementById('tabBarTrack');
+      const pill = document.getElementById('tabPill');
+      const tabBtns = Array.from(document.querySelectorAll('.tab-nav-btn'));
+
+      function getPillBounds() {
+        const trackRect = track.getBoundingClientRect();
+        const pad = 6;
+        const innerW = trackRect.width - pad * 2;
+        const pillW = innerW / 4;
+        return { trackRect, pad, innerW, pillW };
+      }
+
+      function positionPillAtIndex(idx, instant = false) {
+        const { pillW } = getPillBounds();
+        const isRtl = document.documentElement.dir === 'rtl';
+        // In RTL, index 0 is on the right (3 * pillW from left edge of inner track)
+        const visualSlot = isRtl ? (3 - idx) : idx;
+        const x = visualSlot * pillW;
+        pill.style.transition = instant ? 'none' : 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+        pill.style.transform = `translateX(${x}px)`;
+      }
+
+      function highlightTab(idx) {
+        tabBtns.forEach((b, i) => {
+          const icon = b.querySelector('.tab-icon');
+          if (i === idx) {
+            b.className = 'tab-nav-btn relative z-10 py-1 px-2 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-[#007AFF] dark:text-[#60A5FA] transition';
+            if (icon) {
+              icon.classList.remove('tab-icon-inactive');
+              icon.classList.add('tab-icon-active');
+            }
+          } else {
+            b.className = 'tab-nav-btn relative z-10 py-1 px-2 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-300 transition';
+            if (icon) {
+              icon.classList.remove('tab-icon-active');
+              icon.classList.add('tab-icon-inactive');
+            }
+          }
+        });
+      }
+
+      function activateTab(idx, triggerAction = true) {
+        activeTabIdx = Math.max(0, Math.min(3, idx));
+        highlightTab(activeTabIdx);
+        positionPillAtIndex(activeTabIdx, false);
+        if (!triggerAction) return;
+        const target = tabBtns[activeTabIdx].dataset.tab;
+        if (target === 'home') {
+          closePlanModal();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (target === 'add') {
+          closePlanModal();
+          document.getElementById('quickAddSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => document.getElementById('amountInput').focus(), 250);
+        } else if (target === 'calendar') {
+          closePlanModal();
+          document.getElementById('calendarSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (target === 'plan') {
+          openPlanModal();
+        }
+      }
+
+      // Drag / Swipe Pill Left & Right + Reliable Tap
+      let isDragging = false;
+      let dragMoved = false;
+      let startX = 0;
+      let startPillX = 0;
+      let pressedBtn = null;
+
+      track.addEventListener('pointerdown', e => {
+        isDragging = true;
+        dragMoved = false;
+        startX = e.clientX;
+        pressedBtn = e.target.closest('.tab-nav-btn');
+        const { pillW } = getPillBounds();
+        const isRtl = document.documentElement.dir === 'rtl';
+        const visualSlot = isRtl ? (3 - activeTabIdx) : activeTabIdx;
+        startPillX = visualSlot * pillW;
+        try { track.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      track.addEventListener('pointermove', e => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) > 6) dragMoved = true;
+        if (!dragMoved) return;
+        const { pillW } = getPillBounds();
+        const maxX = pillW * 3;
+        const clampedX = Math.max(0, Math.min(maxX, startPillX + dx));
+        pill.style.transition = 'none';
+        pill.style.transform = `translateX(${clampedX}px) scale(1.06)`;
+
+        const nearestSlot = Math.round(clampedX / pillW);
+        const isRtl = document.documentElement.dir === 'rtl';
+        const hoverIdx = isRtl ? (3 - nearestSlot) : nearestSlot;
+        highlightTab(hoverIdx);
+      });
+
+      function endDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        try { track.releasePointerCapture(e.pointerId); } catch (_) {}
+        const { trackRect, pad, pillW } = getPillBounds();
+        const isRtl = document.documentElement.dir === 'rtl';
+
+        if (dragMoved) {
+          const dx = e.clientX - startX;
+          const maxX = pillW * 3;
+          const clampedX = Math.max(0, Math.min(maxX, startPillX + dx));
+          const nearestSlot = Math.round(clampedX / pillW);
+          const targetIdx = isRtl ? (3 - nearestSlot) : nearestSlot;
+          activateTab(targetIdx, true);
+        } else if (pressedBtn) {
+          activateTab(Number(pressedBtn.dataset.idx), true);
+        } else {
+          const relX = Math.max(0, Math.min(pillW * 4 - 1, e.clientX - trackRect.left - pad));
+          const clickedSlot = Math.floor(relX / pillW);
+          const targetIdx = isRtl ? (3 - clickedSlot) : clickedSlot;
+          activateTab(targetIdx, true);
+        }
+        pressedBtn = null;
+      }
+
+      track.addEventListener('pointerup', endDrag);
+      track.addEventListener('pointercancel', endDrag);
+      window.addEventListener('resize', () => positionPillAtIndex(activeTabIdx, true));
+      highlightTab(0);
+      positionPillAtIndex(0, true);
+
+      if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+          if (state.themeMode === 'system') renderAll();
+        });
+      }
+
+      document.querySelectorAll('.theme-seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.themeMode = btn.dataset.themeMode;
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.lang-seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.lang = btn.dataset.setLang;
+          populateMonthStartSelect();
+          saveState();
+          renderAll();
+          positionPillAtIndex(activeTabIdx, true);
+        });
+      });
+
+      document.getElementById('currencySelect').addEventListener('change', e => {
+        state.plan.currency = e.target.value;
+        saveState();
+        renderAll();
+        showToast(state.lang === 'ar' ? 'تم تغيير العملة' : 'Currency updated');
+      });
+
+      document.getElementById('monthStartSelect').addEventListener('change', e => {
+        state.monthStartDay = Number(e.target.value) || 1;
+        saveState();
+        renderAll();
+        showToast(state.lang === 'ar' ? `بداية الشهر المالي: يوم ${state.monthStartDay}` : `Monthly cycle starts day ${state.monthStartDay}`);
+      });
+
+      // Export Data
+      document.getElementById('exportDataBtn').addEventListener('click', () => {
+        const payload = JSON.stringify({
+          app: 'MIZAN',
+          version: '0.0.1',
+          exportedAt: new Date().toISOString(),
+          data: {
+            lang: state.lang,
+            themeMode: state.themeMode,
+            monthStartDay: state.monthStartDay,
+            plan: state.plan,
+            goal: state.goal,
+            transactions: state.transactions
+          }
+        }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'mizan-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(state.lang === 'ar' ? 'تم تصدير البيانات' : 'Data exported');
+      });
+
+      // Restore Data
+      document.getElementById('restoreDataBtn').addEventListener('click', () => {
+        document.getElementById('restoreFileInput').click();
+      });
+      document.getElementById('restoreFileInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result));
+            const d = parsed.data || parsed;
+            if (!d || !d.plan || !Array.isArray(d.transactions)) {
+              showToast(state.lang === 'ar' ? 'ملف غير صالح' : 'Invalid backup file');
+              return;
+            }
+            state.plan = { ...state.plan, ...d.plan };
+            state.transactions = d.transactions;
+            if (d.goal) state.goal = { ...state.goal, ...d.goal };
+            if (['light', 'dark', 'system'].includes(d.themeMode)) state.themeMode = d.themeMode;
+            if (d.lang === 'ar' || d.lang === 'en') state.lang = d.lang;
+            if (Number.isInteger(d.monthStartDay)) state.monthStartDay = d.monthStartDay;
+            saveState();
+            openPlanModal();
+            renderAll();
+            positionPillAtIndex(activeTabIdx, true);
+            showToast(state.lang === 'ar' ? 'تمت استعادة البيانات بنجاح' : 'Data restored');
+          } catch (_) {
+            showToast(state.lang === 'ar' ? 'خطأ في قراءة الملف' : 'Error reading file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Reinitialize Assistant
+      document.getElementById('reinitAssistantBtn').addEventListener('click', () => {
+        document.getElementById('reinitModal').classList.remove('hidden');
+      });
+      document.getElementById('cancelReinitBtn').addEventListener('click', () => {
+        document.getElementById('reinitModal').classList.add('hidden');
+      });
+      document.getElementById('confirmReinitBtn').addEventListener('click', () => {
+        document.getElementById('assistantInput').value = '';
+        const replyBox = document.getElementById('assistantReply');
+        replyBox.textContent = '';
+        replyBox.classList.add('hidden');
+        document.getElementById('reinitModal').classList.add('hidden');
+        showToast(state.lang === 'ar' ? 'تمت إعادة تهيئة المساعد' : 'Assistant reinitialized');
+      });
+
+      // Full App Reset
+      document.getElementById('resetAppSettingsBtn').addEventListener('click', () => {
+        document.getElementById('fullResetModal').classList.remove('hidden');
+      });
+      document.getElementById('cancelFullResetBtn').addEventListener('click', () => {
+        document.getElementById('fullResetModal').classList.add('hidden');
+      });
+      document.getElementById('confirmFullResetBtn').addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        state = {
+          lang: 'ar',
+          themeMode: 'light',
+          darkMode: false,
+          monthStartDay: 1,
+          plan: { userName: 'مؤيد', income: 3000, fixed: 500, savings: 500, currency: 'ج.م' },
+          goal: { name: '🎧 سماعة جديدة', target: 1000, saved: 0 },
+          selectedCat: 'food',
+          filterCat: 'all',
+          selectedDay: null,
+          transactions: []
+        };
+        document.getElementById('assistantInput').value = '';
+        const replyBox = document.getElementById('assistantReply');
+        replyBox.textContent = '';
+        replyBox.classList.add('hidden');
+        document.getElementById('fullResetModal').classList.add('hidden');
+        closePlanModal();
+        renderAll();
+        positionPillAtIndex(0, true);
+        showToast('تمت إعادة ضبط التطبيق بالكامل');
+      });
+
+      document.querySelectorAll('.assist-ex-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = state.lang === 'ar' ? btn.dataset.assistEx : btn.dataset.assistExEn;
+          const inp = document.getElementById('assistantInput');
+          inp.value = val;
+          handleAssistantCommand(val);
+        });
+      });
+
+      document.getElementById('assistantForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('assistantInput');
+        handleAssistantCommand(inp.value);
+        inp.value = '';
+      });
+
+      document.querySelectorAll('.quick-amt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById('amountInput');
+          const cur = Number(input.value || 0);
+          input.value = cur + Number(btn.dataset.quick);
+          input.focus();
+        });
+      });
+
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedCat = btn.dataset.cat;
+          renderCategoryButtons();
+        });
+      });
+
+      document.getElementById('expenseForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const amtEl = document.getElementById('amountInput');
+        const noteEl = document.getElementById('noteInput');
+        const amount = parseFloat(amtEl.value);
+        if (!Number.isFinite(amount) || amount <= 0) {
+          showToast(state.lang === 'ar' ? 'اكتب مبلغاً صحيحاً' : 'Enter a valid amount');
+          return;
+        }
+        state.transactions.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          amount,
+          category: state.selectedCat,
+          note: noteEl.value.trim(),
+          createdAt: Date.now()
+        });
+        amtEl.value = '';
+        noteEl.value = '';
+        saveState();
+        renderAll();
+        showToast(state.lang === 'ar' ? 'تمت إضافة المصروف' : 'Expense added');
+      });
+
+      document.querySelectorAll('.goal-add-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const add = Number(btn.dataset.save || 0);
+          state.goal.saved = Math.max(0, Number(state.goal.saved || 0) + add);
+          saveState();
+          renderGoal();
+          showToast(state.lang === 'ar' ? `تمت إضافة ${add} ${state.plan.currency}` : `Added ${add} ${state.plan.currency}`);
+        });
+      });
+
+      document.getElementById('clearDayFilterBtn').addEventListener('click', () => {
+        state.selectedDay = null;
+        renderCalendar();
+        renderTransactions();
+      });
+
+      document.getElementById('filterCategory').addEventListener('change', e => {
+        state.filterCat = e.target.value;
+        renderTransactions();
+      });
+
+      document.getElementById('openPlanBtn').addEventListener('click', openPlanModal);
+      document.getElementById('planForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.plan.userName = document.getElementById('userNameInput').value.trim() || 'مؤيد';
+        state.plan.income = Math.max(0, parseFloat(document.getElementById('incomeInput').value) || 0);
+        state.plan.fixed = Math.max(0, parseFloat(document.getElementById('fixedInput').value) || 0);
+        state.plan.savings = Math.max(0, parseFloat(document.getElementById('savingsInput').value) || 0);
+        state.plan.currency = document.getElementById('currencySelect').value;
+        saveState();
+        closePlanModal();
+        renderAll();
+        showToast(state.lang === 'ar' ? 'تم حفظ الخطة' : 'Plan saved');
+      });
+
+      document.getElementById('editGoalBtn').addEventListener('click', openGoalModal);
+      document.getElementById('closeGoalBtn').addEventListener('click', closeGoalModal);
+      document.getElementById('cancelGoalBtn').addEventListener('click', closeGoalModal);
+      document.getElementById('goalForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.goal.name = document.getElementById('goalNameInput').value.trim() || '🎯 Goal';
+        state.goal.target = Math.max(1, parseFloat(document.getElementById('goalTargetInput').value) || 1);
+        state.goal.saved = Math.max(0, parseFloat(document.getElementById('goalSavedInput').value) || 0);
+        saveState();
+        closeGoalModal();
+        renderGoal();
+        showToast(state.lang === 'ar' ? 'تم تحديث الهدف' : 'Goal updated');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        document.getElementById('resetModal').classList.add('hidden');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        state.transactions = [];
+        state.selectedDay = null;
+        saveState();
+        document.getElementById('resetModal').classList.add('hidden');
+        renderAll();
+        showToast(state.lang === 'ar' ? 'تم مسح السجل' : 'History cleared');
+      });
+    });
+  </script>
+</body>
+</html>
