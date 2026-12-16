@@ -7,6 +7,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>ميزان — MIZAN</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="theme-color" content="#007AFF" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
@@ -691,6 +694,44 @@
     </div>
   </div>
 
+    <!-- Edit Expense Modal (Offline-ready) -->
+  <div id="editTxModal" class="fixed inset-0 z-50 hidden bg-slate-900/25 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="liquid-glass rounded-[2rem] max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 data-i18n="editTxTitle" class="text-lg font-extrabold">تعديل المصروف</h3>
+        <button id="closeEditTxBtn" type="button" class="w-8 h-8 rounded-full liquid-glass font-bold">✕</button>
+      </div>
+      <form id="editTxForm" class="space-y-3.5">
+        <input id="editTxId" type="hidden" />
+        <div>
+          <label for="editTxAmount" class="block text-xs font-semibold glass-muted mb-1">
+            <span data-i18n="amountLbl">المبلغ</span> (<span class="currencyLabel">ج.م</span>)
+          </label>
+          <input id="editTxAmount" type="number" min="0.01" step="any" required class="glass-input w-full px-3.5 py-2 rounded-2xl outline-none font-bold tabular-nums" />
+        </div>
+        <div>
+          <label for="editTxCategory" data-i18n="categoryLbl" class="block text-xs font-semibold glass-muted mb-1">الفئة</label>
+          <select id="editTxCategory" class="glass-input w-full px-3.5 py-2 rounded-2xl outline-none font-bold text-sm">
+            <option value="food">🍔 أكل وشرب</option>
+            <option value="transport">🚌 مواصلات</option>
+            <option value="fun">🎮 ترفيه</option>
+            <option value="study">📚 دراسة</option>
+            <option value="shopping">👕 مشتريات</option>
+            <option value="other">📦 أخرى</option>
+          </select>
+        </div>
+        <div>
+          <label for="editTxNote" data-i18n="noteLbl" class="block text-xs font-semibold glass-muted mb-1">ملاحظة (اختياري)</label>
+          <input id="editTxNote" type="text" maxlength="50" class="glass-input w-full px-3.5 py-2 rounded-2xl outline-none text-sm" />
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="submit" data-i18n="saveChangesBtn" class="flex-1 py-2.5 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#3395FF] text-white font-bold text-sm transition shadow-md">حفظ التعديل</button>
+          <button id="cancelEditTxBtn" type="button" data-i18n="cancelBtn" class="px-4 py-2.5 rounded-2xl liquid-glass font-semibold text-sm transition">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Reset Confirmation Modal -->
   <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-900/25 backdrop-blur-md flex items-center justify-center p-4">
     <div class="liquid-glass rounded-[2rem] max-w-sm w-full p-6 text-center space-y-4">
@@ -781,6 +822,8 @@
         goalTargetLbl: 'المبلغ المطلوب',
         goalSavedLbl: 'المبلغ المحوش حالياً',
         saveGoalBtn: 'حفظ الهدف',
+        editTxTitle: 'تعديل المصروف',
+        saveChangesBtn: 'حفظ التعديل',
         resetModalTitle: 'مسح كل المصروفات المسجلة؟',
         resetModalDesc: 'سيتم حذف سجل المصروفات والبدء من الصفر مع إبقاء خطة الميزانية.',
         confirmResetBtn: 'نعم، امسح',
@@ -867,6 +910,8 @@
         goalTargetLbl: 'Target Amount',
         goalSavedLbl: 'Saved So Far',
         saveGoalBtn: 'Save Goal',
+        editTxTitle: 'Edit Expense',
+        saveChangesBtn: 'Save Changes',
         resetModalTitle: 'Clear all expenses?',
         resetModalDesc: 'This removes logged transactions while keeping your budget plan.',
         confirmResetBtn: 'Yes, Clear',
@@ -920,25 +965,241 @@
 
     let chartInstance = null;
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tapsheet_ar_v2');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.plan && Array.isArray(parsed.transactions)) {
-            state.plan = { ...state.plan, ...parsed.plan };
-            state.transactions = parsed.transactions;
-            if (parsed.goal) state.goal = { ...state.goal, ...parsed.goal };
-            if (typeof parsed.darkMode === 'boolean') state.darkMode = parsed.darkMode;
-            if (['light', 'dark', 'system'].includes(parsed.themeMode)) state.themeMode = parsed.themeMode;
-            if (Number.isInteger(parsed.monthStartDay) && parsed.monthStartDay >= 1 && parsed.monthStartDay <= 28) state.monthStartDay = parsed.monthStartDay;
-            if (parsed.lang === 'ar' || parsed.lang === 'en') state.lang = parsed.lang;
-          }
-        }
-      } catch (e) {}
+    const IDB_NAME = 'MizanOfflineDB';
+    const IDB_VERSION = 1;
+    let idbInstance = null;
+    let isSyncing = false;
+
+    function validateTransaction(tx) {
+      if (!tx || typeof tx !== 'object') return null;
+      const amt = Number(tx.amount);
+      if (!Number.isFinite(amt) || amt <= 0) return null;
+      const id = (typeof tx.id === 'string' && tx.id.trim()) ? tx.id.trim() : `tx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const category = CATEGORIES[tx.category] ? tx.category : 'other';
+      const note = typeof tx.note === 'string' ? tx.note.slice(0, 80) : '';
+      const createdAt = (tx.createdAt && !isNaN(Date.parse(tx.createdAt))) ? new Date(tx.createdAt).toISOString() : new Date().toISOString();
+      const updatedAt = (tx.updatedAt && !isNaN(Date.parse(tx.updatedAt))) ? new Date(tx.updatedAt).toISOString() : createdAt;
+      return { id, amount: amt, category, note, createdAt, updatedAt, syncStatus: tx.syncStatus || 'synced' };
     }
 
-    function saveState() {
+    function deduplicateTransactions(list) {
+      const map = new Map();
+      (Array.isArray(list) ? list : []).forEach(item => {
+        const valid = validateTransaction(item);
+        if (!valid) return;
+        const existing = map.get(valid.id);
+        if (!existing || new Date(valid.updatedAt) >= new Date(existing.updatedAt)) {
+          map.set(valid.id, valid);
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+
+    function applyValidatedData(parsed) {
+      if (!parsed || typeof parsed !== 'object') return false;
+      let applied = false;
+      if (parsed.plan && typeof parsed.plan === 'object') {
+        const inc = Number(parsed.plan.income);
+        const fix = Number(parsed.plan.fixed);
+        const sav = Number(parsed.plan.savings);
+        state.plan = {
+          userName: typeof parsed.plan.userName === 'string' && parsed.plan.userName.trim() ? parsed.plan.userName.trim().slice(0, 30) : state.plan.userName,
+          income: Number.isFinite(inc) && inc >= 0 ? inc : state.plan.income,
+          fixed: Number.isFinite(fix) && fix >= 0 ? fix : state.plan.fixed,
+          savings: Number.isFinite(sav) && sav >= 0 ? sav : state.plan.savings,
+          currency: typeof parsed.plan.currency === 'string' && parsed.plan.currency.trim() ? parsed.plan.currency : state.plan.currency
+        };
+        applied = true;
+      }
+      if (parsed.goal && typeof parsed.goal === 'object') {
+        const tgt = Number(parsed.goal.target);
+        const svd = Number(parsed.goal.saved);
+        state.goal = {
+          name: typeof parsed.goal.name === 'string' && parsed.goal.name.trim() ? parsed.goal.name.trim().slice(0, 40) : state.goal.name,
+          target: Number.isFinite(tgt) && tgt > 0 ? tgt : state.goal.target,
+          saved: Number.isFinite(svd) && svd >= 0 ? svd : state.goal.saved
+        };
+        applied = true;
+      }
+      if (Array.isArray(parsed.transactions)) {
+        state.transactions = deduplicateTransactions(parsed.transactions);
+        applied = true;
+      }
+      if (typeof parsed.darkMode === 'boolean') state.darkMode = parsed.darkMode;
+      if (['light', 'dark', 'system'].includes(parsed.themeMode)) state.themeMode = parsed.themeMode;
+      if (Number.isInteger(parsed.monthStartDay) && parsed.monthStartDay >= 1 && parsed.monthStartDay <= 28) state.monthStartDay = parsed.monthStartDay;
+      if (parsed.lang === 'ar' || parsed.lang === 'en') state.lang = parsed.lang;
+      return applied;
+    }
+
+    function openMizanDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          return reject(new Error('IndexedDB unavailable'));
+        }
+        if (idbInstance) return resolve(idbInstance);
+        try {
+          const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('appState')) {
+              db.createObjectStore('appState', { keyPath: 'key' });
+            }
+            if (!db.objectStoreNames.contains('transactions')) {
+              const txStore = db.createObjectStore('transactions', { keyPath: 'id' });
+              txStore.createIndex('createdAt', 'createdAt', { unique: false });
+              txStore.createIndex('syncStatus', 'syncStatus', { unique: false });
+            }
+            if (!db.objectStoreNames.contains('syncQueue')) {
+              const qStore = db.createObjectStore('syncQueue', { keyPath: 'mutationId' });
+              qStore.createIndex('entityId', 'entityId', { unique: false });
+            }
+          };
+          req.onsuccess = e => {
+            idbInstance = e.target.result;
+            resolve(idbInstance);
+          };
+          req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function idbGetAll(storeName) {
+      return openMizanDB().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const store = tx.objectStore(storeName);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      }));
+    }
+
+    function idbGet(storeName, key) {
+      return openMizanDB().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      }));
+    }
+
+    async function persistToIndexedDB(syncMeta = null) {
+      try {
+        const db = await openMizanDB();
+        const tx = db.transaction(['appState', 'transactions', 'syncQueue'], 'readwrite');
+        const stateStore = tx.objectStore('appState');
+        const txStore = tx.objectStore('transactions');
+        const qStore = tx.objectStore('syncQueue');
+
+        stateStore.put({
+          key: 'main',
+          lang: state.lang,
+          themeMode: state.themeMode,
+          darkMode: state.darkMode,
+          monthStartDay: state.monthStartDay,
+          plan: state.plan,
+          goal: state.goal,
+          updatedAt: new Date().toISOString()
+        });
+
+        // Sync transactions store safely without duplicates
+        txStore.clear();
+        state.transactions.forEach(item => {
+          const valid = validateTransaction(item);
+          if (valid) txStore.put(valid);
+        });
+
+        if (syncMeta && syncMeta.entityId) {
+          // Deduplicate pending mutations for the same entityId
+          const idx = qStore.index('entityId');
+          const req = idx.getAllKeys(syncMeta.entityId);
+          req.onsuccess = () => {
+            (req.result || []).forEach(k => qStore.delete(k));
+            qStore.put({
+              mutationId: `mut_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              entityType: syncMeta.entityType || 'transaction',
+              entityId: syncMeta.entityId,
+              action: syncMeta.action || 'upsert',
+              payload: syncMeta.payload || null,
+              createdAt: new Date().toISOString()
+            });
+          };
+        }
+
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        console.warn('IndexedDB save fallback to localStorage:', err);
+      }
+    }
+
+    async function clearIndexedDB() {
+      try {
+        const db = await openMizanDB();
+        const tx = db.transaction(['appState', 'transactions', 'syncQueue'], 'readwrite');
+        tx.objectStore('appState').clear();
+        tx.objectStore('transactions').clear();
+        tx.objectStore('syncQueue').clear();
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        console.warn('IndexedDB clear error:', err);
+      }
+    }
+
+    async function syncPendingChanges() {
+      if (isSyncing || !navigator.onLine) return;
+      isSyncing = true;
+      try {
+        const queue = await idbGetAll('syncQueue');
+        if (!queue.length) return;
+
+        // Deduplicate by entityId keeping latest mutation
+        const deduped = new Map();
+        queue.forEach(item => {
+          const prev = deduped.get(item.entityId);
+          if (!prev || new Date(item.createdAt) >= new Date(prev.createdAt)) {
+            deduped.set(item.entityId, item);
+          }
+        });
+        const batch = Array.from(deduped.values());
+
+        if (typeof window.MIZAN_SYNC_ENDPOINT === 'string' && window.MIZAN_SYNC_ENDPOINT.trim()) {
+          const res = await fetch(window.MIZAN_SYNC_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ app: 'MIZAN', mutations: batch })
+          });
+          if (!res.ok) throw new Error(`Sync HTTP ${res.status}`);
+        }
+
+        // Clear synced queue items & mark transactions synced
+        const db = await openMizanDB();
+        const tx = db.transaction(['syncQueue', 'transactions'], 'readwrite');
+        const qStore = tx.objectStore('syncQueue');
+        const txStore = tx.objectStore('transactions');
+        queue.forEach(item => qStore.delete(item.mutationId));
+        state.transactions = state.transactions.map(tItem => ({ ...tItem, syncStatus: 'synced' }));
+        state.transactions.forEach(tItem => txStore.put(tItem));
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        saveToLocalBackup();
+      } catch (err) {
+        console.warn('Offline sync deferred until next connection:', err);
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function saveToLocalBackup() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           lang: state.lang,
@@ -950,6 +1211,48 @@
           transactions: state.transactions
         }));
       } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tapsheet_ar_v2');
+        if (raw) {
+          applyValidatedData(JSON.parse(raw));
+        }
+      } catch (e) {}
+    }
+
+    async function initStorage() {
+      // 1. Load synchronous localStorage backup first so UI never flickers
+      loadState();
+      // 2. Load/migrate with IndexedDB (primary persistent storage)
+      try {
+        const [savedMain, savedTxs] = await Promise.all([
+          idbGet('appState', 'main'),
+          idbGetAll('transactions')
+        ]);
+        if (savedMain || (savedTxs && savedTxs.length > 0)) {
+          applyValidatedData({
+            ...(savedMain || {}),
+            transactions: savedTxs && savedTxs.length > 0 ? savedTxs : state.transactions
+          });
+          saveToLocalBackup();
+        } else {
+          // Migrate existing localStorage user data safely to IndexedDB without overwriting
+          await persistToIndexedDB(null);
+        }
+      } catch (err) {
+        console.warn('Using localStorage fallback:', err);
+      }
+      if (navigator.onLine) {
+        syncPendingChanges();
+      }
+    }
+
+    function saveState(syncMeta = null) {
+      state.transactions = deduplicateTransactions(state.transactions);
+      saveToLocalBackup();
+      persistToIndexedDB(syncMeta);
     }
 
     function applyThemeAndLang() {
@@ -1229,19 +1532,32 @@
                 <p class="text-[11px] glass-muted">${catLabel} • ${dateStr}</p>
               </div>
             </div>
-            <div class="flex items-center gap-3 shrink-0">
+            <div class="flex items-center gap-2 shrink-0">
               <span class="text-sm font-extrabold tabular-nums">-${formatNum(tx.amount)} ${state.plan.currency}</span>
+              <button type="button" data-edit="${tx.id}" aria-label="Edit" class="edit-tx w-7 h-7 rounded-full liquid-glass hover:bg-[#007AFF]/20 hover:text-[#007AFF] text-xs font-bold transition">✎</button>
               <button type="button" data-del="${tx.id}" aria-label="Delete" class="del-tx w-7 h-7 rounded-full liquid-glass hover:bg-rose-500/20 hover:text-rose-500 text-xs font-bold transition">✕</button>
             </div>
           </div>
         `;
       }).join('');
 
+      list.querySelectorAll('.edit-tx').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tx = state.transactions.find(tItem => tItem.id === btn.dataset.edit);
+          if (!tx) return;
+          document.getElementById('editTxId').value = tx.id;
+          document.getElementById('editTxAmount').value = tx.amount;
+          document.getElementById('editTxCategory').value = CATEGORIES[tx.category] ? tx.category : 'other';
+          document.getElementById('editTxNote').value = tx.note || '';
+          document.getElementById('editTxModal').classList.remove('hidden');
+        });
+      });
+
       list.querySelectorAll('.del-tx').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.del;
           state.transactions = state.transactions.filter(tItem => tItem.id !== id);
-          saveState();
+          saveState({ entityType: 'transaction', entityId: id, action: 'delete', payload: { id } });
           renderAll();
           showToast(state.lang === 'ar' ? 'تم حذف المصروف' : 'Expense deleted');
         });
@@ -1436,8 +1752,10 @@
       document.getElementById('goalModal').classList.add('hidden');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
+    window.addEventListener('online', () => { syncPendingChanges(); });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initStorage();
       renderAll();
 
       let activeTabIdx = 0;
@@ -1695,6 +2013,7 @@
       });
       document.getElementById('confirmFullResetBtn').addEventListener('click', () => {
         try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        clearIndexedDB();
         state = {
           lang: 'ar',
           themeMode: 'light',
@@ -1821,6 +2140,42 @@
         renderGoal();
         showToast(state.lang === 'ar' ? 'تم تحديث الهدف' : 'Goal updated');
       });
+      document.getElementById('closeEditTxBtn').addEventListener('click', () => {
+        document.getElementById('editTxModal').classList.add('hidden');
+      });
+      document.getElementById('cancelEditTxBtn').addEventListener('click', () => {
+        document.getElementById('editTxModal').classList.add('hidden');
+      });
+      document.getElementById('editTxForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('editTxId').value;
+        const amt = Number(document.getElementById('editTxAmount').value);
+        const cat = document.getElementById('editTxCategory').value;
+        const note = document.getElementById('editTxNote').value.trim();
+        if (!Number.isFinite(amt) || amt <= 0) return;
+        let updatedTx = null;
+        state.transactions = state.transactions.map(tItem => {
+          if (tItem.id === id) {
+            updatedTx = {
+              ...tItem,
+              amount: amt,
+              category: CATEGORIES[cat] ? cat : 'other',
+              note,
+              updatedAt: new Date().toISOString(),
+              syncStatus: 'pending'
+            };
+            return updatedTx;
+          }
+          return tItem;
+        });
+        if (updatedTx) {
+          saveState({ entityType: 'transaction', entityId: id, action: 'upsert', payload: updatedTx });
+          renderAll();
+          showToast(state.lang === 'ar' ? 'تم تحديث المصروف' : 'Expense updated');
+        }
+        document.getElementById('editTxModal').classList.add('hidden');
+      });
+
       document.getElementById('cancelResetBtn').addEventListener('click', () => {
         document.getElementById('resetModal').classList.add('hidden');
       });
@@ -1833,6 +2188,13 @@
         showToast(state.lang === 'ar' ? 'تم مسح السجل' : 'History cleared');
       });
     });
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
