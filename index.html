@@ -969,6 +969,7 @@
     const IDB_VERSION = 1;
     let idbInstance = null;
     let isSyncing = false;
+    let persistQueue = Promise.resolve();
 
     function validateTransaction(tx) {
       if (!tx || typeof tx !== 'object') return null;
@@ -977,8 +978,13 @@
       const id = (typeof tx.id === 'string' && tx.id.trim()) ? tx.id.trim() : `tx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const category = CATEGORIES[tx.category] ? tx.category : 'other';
       const note = typeof tx.note === 'string' ? tx.note.slice(0, 80) : '';
-      const createdAt = (tx.createdAt && !isNaN(Date.parse(tx.createdAt))) ? new Date(tx.createdAt).toISOString() : new Date().toISOString();
-      const updatedAt = (tx.updatedAt && !isNaN(Date.parse(tx.updatedAt))) ? new Date(tx.updatedAt).toISOString() : createdAt;
+      const parseDateIso = v => {
+        if (typeof v === 'number' && Number.isFinite(v)) return new Date(v).toISOString();
+        if (typeof v === 'string' && v.trim() && !isNaN(Date.parse(v))) return new Date(v).toISOString();
+        return null;
+      };
+      const createdAt = parseDateIso(tx.createdAt) || new Date().toISOString();
+      const updatedAt = parseDateIso(tx.updatedAt) || createdAt;
       return { id, amount: amt, category, note, createdAt, updatedAt, syncStatus: tx.syncStatus || 'synced' };
     }
 
@@ -1085,7 +1091,12 @@
       }));
     }
 
-    async function persistToIndexedDB(syncMeta = null) {
+    function persistToIndexedDB(syncMeta = null) {
+      persistQueue = persistQueue.then(() => _persistToIndexedDBImpl(syncMeta)).catch(() => {});
+      return persistQueue;
+    }
+
+    async function _persistToIndexedDBImpl(syncMeta = null) {
       try {
         const db = await openMizanDB();
         const tx = db.transaction(['appState', 'transactions', 'syncQueue'], 'readwrite');
@@ -1693,14 +1704,17 @@
       const cat = detectCategory(clean);
       const isWalletMsg = /خصم|سحب|تحويل|محفظ|فودافون|انستاباي|إنستاباي|بنك|بطاقة|رصيدك|debited|wallet|card/.test(clean.toLowerCase());
       const note = isWalletMsg ? (isAr ? 'عملية محفظة / دفع إلكتروني' : 'Wallet / Card transaction') : clean.slice(0, 45);
-      state.transactions.unshift({
+      const assistTx = {
         id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         amount,
         category: cat,
         note,
-        createdAt: Date.now()
-      });
-      saveState();
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        syncStatus: navigator.onLine ? 'synced' : 'pending'
+      };
+      state.transactions.unshift(assistTx);
+      saveState({ entityType: 'transaction', entityId: assistTx.id, action: 'upsert', payload: assistTx });
       renderAll();
       const catLabel = I18N[state.lang].cats[cat];
       replyBox.textContent = isAr
@@ -1914,14 +1928,14 @@
 
       document.getElementById('currencySelect').addEventListener('change', e => {
         state.plan.currency = e.target.value;
-        saveState();
+        saveState({ entityType: 'settings', entityId: 'main_plan', action: 'upsert', payload: state.plan });
         renderAll();
         showToast(state.lang === 'ar' ? 'تم تغيير العملة' : 'Currency updated');
       });
 
       document.getElementById('monthStartSelect').addEventListener('change', e => {
         state.monthStartDay = Number(e.target.value) || 1;
-        saveState();
+        saveState({ entityType: 'settings', entityId: 'main_prefs', action: 'upsert', payload: { monthStartDay: state.monthStartDay } });
         renderAll();
         showToast(state.lang === 'ar' ? `بداية الشهر المالي: يوم ${state.monthStartDay}` : `Monthly cycle starts day ${state.monthStartDay}`);
       });
@@ -2078,16 +2092,19 @@
           showToast(state.lang === 'ar' ? 'اكتب مبلغاً صحيحاً' : 'Enter a valid amount');
           return;
         }
-        state.transactions.unshift({
+        const newTx = {
           id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
           amount,
           category: state.selectedCat,
           note: noteEl.value.trim(),
-          createdAt: Date.now()
-        });
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          syncStatus: navigator.onLine ? 'synced' : 'pending'
+        };
+        state.transactions.unshift(newTx);
         amtEl.value = '';
         noteEl.value = '';
-        saveState();
+        saveState({ entityType: 'transaction', entityId: newTx.id, action: 'upsert', payload: newTx });
         renderAll();
         showToast(state.lang === 'ar' ? 'تمت إضافة المصروف' : 'Expense added');
       });
@@ -2121,7 +2138,7 @@
         state.plan.fixed = Math.max(0, parseFloat(document.getElementById('fixedInput').value) || 0);
         state.plan.savings = Math.max(0, parseFloat(document.getElementById('savingsInput').value) || 0);
         state.plan.currency = document.getElementById('currencySelect').value;
-        saveState();
+        saveState({ entityType: 'settings', entityId: 'main_plan', action: 'upsert', payload: state.plan });
         closePlanModal();
         renderAll();
         showToast(state.lang === 'ar' ? 'تم حفظ الخطة' : 'Plan saved');
@@ -2135,7 +2152,7 @@
         state.goal.name = document.getElementById('goalNameInput').value.trim() || '🎯 Goal';
         state.goal.target = Math.max(1, parseFloat(document.getElementById('goalTargetInput').value) || 1);
         state.goal.saved = Math.max(0, parseFloat(document.getElementById('goalSavedInput').value) || 0);
-        saveState();
+        saveState({ entityType: 'settings', entityId: 'main_goal', action: 'upsert', payload: state.goal });
         closeGoalModal();
         renderGoal();
         showToast(state.lang === 'ar' ? 'تم تحديث الهدف' : 'Goal updated');
